@@ -1,0 +1,670 @@
+<!doctype html><html lang="gl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e4ebf5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101715" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Caderno do profesorado con notas e medias automáticas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Caderno de aula</title>
+<style>
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/bricolage-grotesque-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}img{max-width:100%}
+.linkbtn{border:0;background:none;color:var(--pen);font-weight:700;text-decoration:underline;cursor:pointer;padding:0;margin-left:6px}
+
+/* Layout: unha folla cuadriculada a toda a pantalla. As celas das notas son os cadros do papel; en escuro, un encerado. */
+:root {
+  --desk:#e4ebf5; --paper:#fbfcfe; --ink:#14213d; --muted:#55657f; --line:#cbd8ea; --line-strong:#8ea6c9;
+  --accent:#1c49c4; --on-accent:#ffffff; --pen:#c21f1b; --pen-soft:#fdeceb; --hover:#eef3fb; --focus:#fff6c9;
+  --c0:#dbe7fb; --c1:#fbe6cf; --c2:#d8f0e0; --c3:#eddffa; --c4:#fbe0e6; --c5:#d9f0f3;
+  --shadow:rgba(20,33,61,.22);
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --data:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --nw:232px; --mw:68px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --desk:#101715; --paper:#1a2421; --ink:#eaf1ea; --muted:#a2b3aa; --line:#33443e; --line-strong:#5b7168;
+  --accent:#f0d670; --on-accent:#1a2421; --pen:#ff8f80; --pen-soft:#3b2623; --hover:#23302c; --focus:#3d3a22;
+  --c0:#22344f; --c1:#47341f; --c2:#1f3f2e; --c3:#37294a; --c4:#472833; --c5:#1d4047;
+  --shadow:rgba(0,0,0,.55); color-scheme:dark;
+} }
+:root[data-theme="dark"] {
+  --desk:#101715; --paper:#1a2421; --ink:#eaf1ea; --muted:#a2b3aa; --line:#33443e; --line-strong:#5b7168;
+  --accent:#f0d670; --on-accent:#1a2421; --pen:#ff8f80; --pen-soft:#3b2623; --hover:#23302c; --focus:#3d3a22;
+  --c0:#22344f; --c1:#47341f; --c2:#1f3f2e; --c3:#37294a; --c4:#472833; --c5:#1d4047;
+  --shadow:rgba(0,0,0,.55); color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--desk);color:var(--ink);font:15px/1.4 var(--body)}
+*{box-sizing:border-box}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#app{height:100%;min-height:560px;display:flex;flex-direction:column;gap:10px;padding-block:12px 10px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mark{font:700 22px/1.1 var(--display);letter-spacing:-.01em;margin:0}
+.status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line-strong)}
+.status.ok::before{background:#2c9a5b}
+.status.bad{color:var(--pen)} .status.bad::before{background:var(--pen)}
+.spacer{flex:1}
+.btn{border:1px solid var(--line-strong);background:var(--paper);border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:700;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.12);background:var(--accent)}
+.btn.danger{border-color:var(--pen);color:var(--pen)}
+.btn.danger:hover{background:var(--pen-soft)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.book{flex:1;min-height:0;display:flex;flex-direction:column}
+.tabs{display:flex;gap:3px;overflow-x:auto;padding-top:2px;scrollbar-width:thin;align-items:flex-end}
+.gtab{border:1px solid var(--line-strong);border-bottom:0;background:transparent;border-radius:8px 8px 0 0;padding:7px 14px;cursor:pointer;white-space:nowrap;font-size:14px;color:var(--muted)}
+.gtab:hover{background:var(--hover)}
+.gtab.on{background:var(--paper);color:var(--ink);font-weight:700;position:relative;top:1px;padding-bottom:8px}
+.gtab.add{border-style:dashed}
+.panel{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line-strong);border-radius:0 8px 8px 8px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line-strong);background:transparent;padding:7px 12px;cursor:pointer;font-size:14px;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--hover)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.strip{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:0 12px 10px;font-size:14px}
+.strip b{font-family:var(--data);font-weight:600}
+.lv{display:inline-flex;gap:4px;align-items:baseline;font-size:13px;color:var(--muted)}
+.lv b{color:var(--ink)}
+.lv.IN b{color:var(--pen)}
+.levels{display:flex;gap:10px;flex-wrap:wrap}
+.sheet{flex:1;min-height:220px;overflow:auto;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong)}
+table{border-collapse:separate;border-spacing:0;font-size:14px}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;background:var(--paper);font-weight:400}
+thead th{position:sticky;top:0;z-index:3}
+thead tr.r2 th{top:32px}
+tr.r1 th{height:32px}
+.cat{font-weight:700;font-size:13px;padding:0 8px;text-align:left;white-space:nowrap;cursor:pointer}
+.cat:hover{text-decoration:underline}
+.c0{background:var(--c0)}.c1{background:var(--c1)}.c2{background:var(--c2)}.c3{background:var(--c3)}.c4{background:var(--c4)}.c5{background:var(--c5)}
+.cn{position:sticky;left:0;z-index:2;width:var(--nw);min-width:var(--nw);max-width:var(--nw);border-right:1px solid var(--line-strong)}
+.cm{position:sticky;left:var(--nw);z-index:2;width:var(--mw);min-width:var(--mw);border-right:2px solid var(--line-strong);text-align:center;font-family:var(--data);font-weight:600}
+thead .cn,thead .cm{z-index:5}
+tfoot .cn,tfoot .cm{z-index:4}
+thead .cn{padding:0 10px;text-align:left;vertical-align:bottom;padding-bottom:8px;font-weight:700}
+thead .cm{font:700 12px var(--body);vertical-align:bottom;padding-bottom:8px}
+.act{writing-mode:vertical-rl;transform:rotate(180deg);border:0;background:transparent;cursor:pointer;padding:8px 6px;min-height:96px;max-height:128px;width:100%;text-align:left;font-size:13px;line-height:1.15;display:block}
+.act:hover{color:var(--accent);text-decoration:underline}
+.act small{font-family:var(--data);font-size:11px;color:var(--muted);margin-top:4px}
+.cmh{font:700 11px var(--body);width:58px;min-width:58px;vertical-align:bottom;padding:0 2px 8px;text-align:center}
+.who{display:flex;gap:8px;width:100%;border:0;background:transparent;padding:6px 10px;cursor:pointer;text-align:left;align-items:baseline}
+.who:hover{background:var(--hover);text-decoration:underline}
+.who i{font:500 11px var(--data);color:var(--muted);min-width:16px;text-align:right}
+td.g{width:52px;min-width:52px;height:36px}
+td.g input{width:100%;height:100%;min-height:35px;border:0;background:transparent;text-align:center;font:500 14px var(--data);padding:0;border-radius:0}
+td.g input:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--focus)}
+td.g input.fail,.fail{color:var(--pen)}
+td.g input.np{color:var(--muted);font-size:12px}
+tbody tr:hover td,tbody tr:focus-within td{background:var(--hover)}
+tbody tr:hover td.g input:focus,tbody tr:focus-within td.g input:focus{background:var(--focus)}
+td.mc{text-align:center;font:500 13px var(--data);background:var(--paper);min-width:58px}
+tfoot td{position:sticky;bottom:0;z-index:1;font:600 13px var(--data);text-align:center;height:32px;border-top:2px solid var(--line-strong);background:var(--hover)}
+tfoot td.cn{font:700 13px var(--body);text-align:left;padding:0 10px;z-index:4}
+tfoot td.cm{z-index:4}
+.chip{display:inline-block;font:600 12px var(--data);padding:1px 7px;border-radius:4px;border:1px solid var(--line-strong)}
+.chip.IN{color:var(--pen);border-color:var(--pen);background:var(--pen-soft)}
+.final th.v,.final td.v{min-width:76px;text-align:center;font-family:var(--data);font-size:14px;height:36px}
+.final thead th.v{font:700 13px var(--body);vertical-align:middle;height:44px}
+.final td.big{font-weight:600;background:var(--hover)}
+.empty{padding:32px 20px;max-width:56ch}
+.empty h2{font:700 20px/1.2 var(--display);margin:0 0 6px;text-wrap:balance}
+.empty p{margin:0 0 14px;color:var(--muted)}
+.emptyrow{display:flex;gap:8px;flex-wrap:wrap}
+.legend{font-size:12.5px;color:var(--muted);padding:7px 12px;display:flex;gap:4px 16px;flex-wrap:wrap}
+.legend kbd{font:500 11.5px var(--data)}
+.note{background:var(--pen-soft);padding:6px 12px;font-size:13px}
+#dlg{border:1px solid var(--line-strong);border-radius:10px;background:var(--paper);color:var(--ink);padding:0;width:min(600px,calc(100vw - 32px));max-height:88vh;box-shadow:0 18px 50px var(--shadow)}
+#dlg::backdrop{background:var(--shadow)}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
+.dh h2{font:700 19px/1.2 var(--display);margin:0;flex:1;text-wrap:balance;overflow-wrap:anywhere}
+.x{border:0;background:transparent;font-size:20px;cursor:pointer;padding:0 6px;line-height:1;color:var(--muted)}
+.db{padding:6px 18px 16px;display:grid;gap:12px}
+.field{display:grid;gap:4px;min-width:0}
+.field>span,.lbl{font-size:13px;font-weight:700}
+.field input,.field select,.field textarea,.row input{border:1px solid var(--line-strong);border-radius:5px;padding:7px 9px;background:var(--paper);width:100%;min-width:0}
+.field textarea{resize:vertical}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.err{font-size:13px;color:var(--pen);margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.df{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:4px}
+.row{display:grid;grid-template-columns:18px minmax(0,1fr) 78px 34px;gap:8px;align-items:center}
+.swatch{width:18px;height:18px;border-radius:4px;border:1px solid var(--line-strong)}
+.row button{border:1px solid var(--line-strong);border-radius:5px;background:transparent;cursor:pointer;height:34px}
+.row button[disabled]{opacity:.35;cursor:not-allowed}
+.sect{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.bd{display:grid;gap:4px;font-size:14px}
+.bdh{display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:15px}
+.bdc{display:flex;justify-content:space-between;gap:12px}
+.bda{color:var(--muted);font-size:13px;margin:0 0 4px}
+.num{font-family:var(--data);font-weight:600}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:7px;display:flex;gap:12px;align-items:center;font-size:14px;max-width:calc(100vw - 32px);z-index:50;box-shadow:0 8px 24px var(--shadow)}
+#toast button{background:transparent;border:1px solid var(--paper);color:var(--paper);border-radius:5px;padding:2px 9px;cursor:pointer;font-weight:700}
+@media (max-width:700px){
+  :root{--nw:124px;--mw:56px}
+  .who{padding:5px 6px;gap:5px;font-size:13px}
+  #app{height:auto;min-height:100%}
+  .book{flex:none}
+  .sheet{flex:none;height:78vh;height:78dvh}
+  .seg{flex:1 1 100%}.seg button{flex:1;padding:7px 4px}
+  .lg,.kb{display:none}
+  .actions{width:100%}.actions .btn{flex:1;padding:7px 8px;font-size:13px}
+  .act{min-height:84px}
+}
+@media (prefers-reduced-motion:no-preference){.flash{animation:fl .5s}@keyframes fl{0%,60%{background:var(--pen-soft)}}}
+</style></head><body>
+
+<div id="app">
+  <div class="top">
+    <h1 class="mark">Caderno de aula</h1>
+    <span id="status" class="status" role="status">Abrindo…</span>
+    <span class="spacer"></span>
+    <button class="btn" data-act="export" id="b-export">Exportar e copias</button>
+  </div>
+  <div class="book">
+    <nav class="tabs" id="tabs" aria-label="Grupos"></nav>
+    <main class="panel" id="panel">
+      <div class="empty"><h2>Abrindo o caderno…</h2><p>Aquí aparecerán os teus grupos, o alumnado e as notas.</p></div>
+    </main>
+  </div>
+</div>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div id="toast" hidden role="status"></div>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=p=>p+Math.random().toString(36).slice(2,10);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const EV=["1ª avaliación","2ª avaliación","3ª avaliación"], EVS=["1ª","2ª","3ª"];
+const LEVELS=[[9,"SB","Sobresaliente"],[7,"NT","Notable"],[6,"BE","Ben"],[5,"SU","Suficiente"],[0,"IN","Insuficiente"]];
+const DEFAULT_CATS=()=>[{id:uid("c_"),name:"Probas",weight:50},{id:uid("c_"),name:"Traballos",weight:30},{id:uid("c_"),name:"Participación",weight:20}];
+
+let db=null, dl=null, mode="loading", groups={}, cur=null, tab=0, loaded=false, netNote="";
+const dirty=new Set(), writing=new Set(), tomb=new Set(), timers={};
+let failCount=0, fatalSave="";
+const pref={get(k){try{return localStorage.getItem("caderno-"+k)}catch{return null}},set(k,v){try{localStorage.setItem("caderno-"+k,v)}catch{}}};
+
+/* ---------- Cálculo ---------- */
+const round2=x=>Math.round((x+Number.EPSILON)*100)/100;
+const fmt=(x,d)=>x==null?"":(d==null?String(round2(x)):round2(x).toFixed(d)).replace(".",",");
+const gradeOf=(g,a,s)=>g.grades[a]?.[s];
+const raw10=(act,v)=>v==="NP"?0:v/act.max*10;
+function catMean(g,s,e,c){let sum=0,w=0;for(const a of g.activities){if(a.eval!==e||a.cat!==c)continue;const v=gradeOf(g,a.id,s);if(v==null)continue;sum+=raw10(a,v)*a.weight;w+=a.weight}return w?sum/w:null}
+function evalMean(g,s,e){let sum=0,w=0;for(const c of g.categories){if(!(c.weight>0))continue;const m=catMean(g,s,e,c.id);if(m==null)continue;sum+=m*c.weight;w+=c.weight}return w?sum/w:null}
+function finalMean(g,s){let sum=0,w=0;[0,1,2].forEach(e=>{const m=evalMean(g,s,e),k=g.evalWeights[e];if(m==null||!(k>0))return;sum+=m*k;w+=k});return w?sum/w:null}
+const avg=l=>{const v=l.filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+const level=x=>LEVELS.find(l=>x>=l[0]);
+const viewMean=(g,s)=>tab==="final"?finalMean(g,s):evalMean(g,s,tab);
+function parseGrade(raw,max){const s=String(raw).trim().toLowerCase();if(!s)return{v:null};if(s==="np"||s==="n")return{v:"NP"};const n=s.replace(",",".");if(!/^(\d+(\.\d*)?|\.\d+)$/.test(n))return{err:`«${raw}» non é unha nota. Escribe un número ou NP.`};const x=parseFloat(n);if(x>max)return{err:`A nota máxima desta actividade é ${fmt(max)}.`};return{v:round2(x)}}
+const showGrade=v=>v==null?"":v==="NP"?"NP":fmt(v);
+
+/* ---------- Datos ---------- */
+function normalize(o,id){
+  if(!o||typeof o!=="object"||Array.isArray(o))return null;
+  const num=(v,d)=>{const n=Number(v);return Number.isFinite(n)&&n>=0?n:d};
+  const cats=(Array.isArray(o.categories)?o.categories:[]).filter(c=>c&&c.id).map(c=>({id:String(c.id),name:String(c.name??"Categoría"),weight:num(c.weight,0)}));
+  if(!cats.length)cats.push(...DEFAULT_CATS());
+  const catIds=new Set(cats.map(c=>c.id));
+  const activities=(Array.isArray(o.activities)?o.activities:[]).filter(a=>a&&a.id).map(a=>({id:String(a.id),name:String(a.name??"Actividade"),cat:catIds.has(a.cat)?a.cat:cats[0].id,eval:[0,1,2].includes(a.eval)?a.eval:0,weight:num(a.weight,1)||1,max:num(a.max,10)||10,date:typeof a.date==="string"?a.date:""}));
+  const students=(Array.isArray(o.students)?o.students:[]).filter(s=>s&&s.id).map(s=>({id:String(s.id),name:String(s.name??""),note:String(s.note??"")}));
+  const grades={},sIds=new Set(students.map(s=>s.id)),aIds=new Set(activities.map(a=>a.id));
+  for(const[a,row]of Object.entries(o.grades||{})){if(!aIds.has(a)||!row||typeof row!=="object")continue;for(const[s,v]of Object.entries(row)){if(!sIds.has(s))continue;if(v==="NP"||(typeof v==="number"&&Number.isFinite(v)))(grades[a]||(grades[a]={}))[s]=v}}
+  const ew=Array.isArray(o.evalWeights)&&o.evalWeights.length===3?o.evalWeights.map(x=>num(x,1)):[1,1,1];
+  const gid=id||(/^[\w-]{1,60}$/.test(String(o.id||""))?String(o.id):uid("g_"));
+  return{id:gid,name:String(o.name??"Grupo"),categories:cats,activities,students,grades,evalWeights:ew,updatedAt:num(o.updatedAt,0)};
+}
+const sortedGroups=()=>Object.values(groups).sort((a,b)=>a.name.localeCompare(b.name,"gl",{numeric:true}));
+const G=()=>groups[cur]||null;
+function sortStudents(g){g.students.sort((a,b)=>a.name.localeCompare(b.name,"gl",{sensitivity:"base"}))}
+
+function persistLocal(){if(mode==="local")try{localStorage.setItem("caderno-grupos",JSON.stringify(groups))}catch{}}
+function save(g){g.updatedAt=Date.now();if(mode==="local"){persistLocal();return setStatus()}
+  if(mode!=="cloud")return;dirty.add(g.id);fatalSave="";setStatus();clearTimeout(timers[g.id]);timers[g.id]=setTimeout(()=>flush(g.id),500)}
+async function flush(id){
+  clearTimeout(timers[id]);delete timers[id];
+  if(mode!=="cloud"||writing.has(id)||!dirty.has(id))return setStatus();
+  const g=groups[id];if(!g){dirty.delete(id);return setStatus()}
+  writing.add(id);dirty.delete(id);setStatus();
+  try{await db.collection("grupos").doc(id).set(clone(g));failCount=0;writing.delete(id);if(dirty.has(id))flush(id)}
+  catch(e){writing.delete(id);dirty.add(id);
+    const c=e&&e.code;
+    if(c==="quota_exceeded"||c==="invalid_argument"||c==="revoked"||c==="not_granted"||failCount>=3){fatalSave="Non se puido gardar. Exporta unha copia antes de pechar.";toast(fatalSave)}
+    else{failCount++;timers[id]=setTimeout(()=>flush(id),3000+Math.random()*2000)}}
+  setStatus();
+}
+function setStatus(){
+  const el=$("#status");if(!el)return;let t="",c="ok";
+  if(mode==="loading"){t="Abrindo…";c=""}
+  else if(mode==="private"){t="Caderno privado";c=""}
+  else if(mode==="local"){t="Gardado neste dispositivo";c="ok"}
+  else if(fatalSave){t="Sen gardar";c="bad"}
+  else if(dirty.size||writing.size){t="Gardando…";c=""}
+  else if(netNote){t=netNote;c="bad"}
+  else t="Gardado";
+  el.textContent=t;el.className="status "+c;
+}
+function replaceGroup(g){tomb.delete(g.id);groups[g.id]=g;save(g);render()}
+function removeGroup(id){const before=clone(groups[id]);delete groups[id];clearTimeout(timers[id]);dirty.delete(id);
+  if(mode==="cloud"){tomb.add(id);db.collection("grupos").doc(id).delete().catch(()=>{tomb.delete(id);toast("Non se puido eliminar o grupo no servidor.")})}
+  persistLocal();if(cur===id)cur=sortedGroups()[0]?.id||null;render();
+  toast(`Eliminaches «${before.name}».`,()=>{cur=before.id;replaceGroup(before)})}
+
+/* ---------- Render ---------- */
+function render(){
+  const sx=$(".sheet"),keep=sx?[sx.scrollLeft,sx.scrollTop]:null;
+  const ae=document.activeElement,fs=ae?.dataset?.s,fa=ae?.dataset?.a;
+  renderTabs();renderPanel();setStatus();
+  const s2=$(".sheet");if(s2&&keep){s2.scrollLeft=keep[0];s2.scrollTop=keep[1]}
+  if(fs&&fa)$(`input[data-s="${CSS.escape(fs)}"][data-a="${CSS.escape(fa)}"]`)?.focus();
+}
+function renderTabs(){
+  const list=sortedGroups(),nav=$("#tabs");
+  if(mode==="private"||mode==="loading"||!list.length){nav.innerHTML="";return}
+  nav.innerHTML=list.map(g=>`<button class="gtab ${g.id===cur?"on":""}" data-act="group" data-id="${esc(g.id)}" id="gt-${esc(g.id)}">${esc(g.name)}</button>`).join("")+`<button class="gtab add" data-act="newGroup" id="gt-add">+ Grupo</button>`;
+}
+function renderPanel(){
+  const p=$("#panel");
+  if(mode==="private"){p.innerHTML=`<div class="empty"><h2>Este caderno é privado</h2><p>Só a persoa propietaria pode ver as notas e o alumnado que garda aquí.</p></div>`;$("#b-export").hidden=true;return}
+  if(mode==="loading"){p.innerHTML=`<div class="empty"><h2>Abrindo o caderno…</h2><p>${esc(netNote||"Aquí aparecerán os teus grupos, o alumnado e as notas.")}</p></div>`;return}
+  const g=G();
+  if(!g){p.innerHTML=`<div class="empty"><h2>Crea o teu primeiro grupo</h2><p>Un grupo é unha clase e unha materia, por exemplo «3º ESO A · Francés». Despois engades o alumnado, as actividades e pos as notas. As medias calcúlanse soas.</p><div class="emptyrow"><button class="btn primary" data-act="newGroup" id="e-new">Crear grupo</button><button class="btn" data-act="export" id="e-restore">Restaurar unha copia</button></div></div>`;return}
+  const note=backupDue()?`<div class="note">Hai máis de dúas semanas que non fas unha copia de seguranza.<button class="linkbtn" data-act="export" id="n-bak">Facer copia</button></div>`:"";
+  const segs=[0,1,2].map(e=>`<button id="ev-${e}" data-act="tab" data-v="${e}" aria-pressed="${tab===e}">${EVS[e]}<span class="lg"> aval.</span></button>`).join("")+`<button id="ev-f" data-act="tab" data-v="final" aria-pressed="${tab==="final"}">Final</button>`;
+  p.innerHTML=note+`<div class="bar"><div class="seg" role="group" aria-label="Avaliación">${segs}</div><span class="spacer"></span><div class="actions">
+    <button class="btn primary" data-act="newActivity" id="b-act">+ Actividade</button>
+    <button class="btn" data-act="addStudents" id="b-stu">+ Alumnado</button>
+    <button class="btn" data-act="settings" id="b-set">Categorías e pesos</button></div></div>
+    <div class="strip" id="strip"></div><div class="sheet" id="sheet">${tab==="final"?finalTable(g):evalTable(g)}</div>
+    <div class="legend"><span>Baleiro: non conta</span><span>NP: conta como 0</span><span>Toca o nome para ver a ficha</span><span>Toca unha actividade para editala</span><span class="kb">Intro e frechas: moverse</span><span class="kb">Podes pegar columnas de Excel</span></div>`;
+  renderStrip(g);
+}
+function renderStrip(g){
+  const el=$("#strip");if(!el)return;
+  const ms=g.students.map(s=>viewMean(g,s.id)),vals=ms.filter(x=>x!=null);
+  if(!g.students.length){el.innerHTML="";return}
+  const pass=vals.filter(x=>x>=5).length,none=ms.length-vals.length,cm=avg(ms);
+  const cnt=Object.fromEntries(LEVELS.map(l=>[l[1],0]));vals.forEach(x=>cnt[level(x)[1]]++);
+  el.innerHTML=`<span>Media da clase <b class="${cm!=null&&cm<5?"fail":""}">${cm==null?"–":fmt(cm,2)}</b></span>
+  <span>Aprobados <b>${pass}</b> de ${vals.length}</span>${none?`<span>Sen notas <b>${none}</b></span>`:""}
+  <span class="levels" title="Insuficiente, Suficiente, Ben, Notable, Sobresaliente">${["IN","SU","BE","NT","SB"].map(k=>`<span class="lv ${k}">${k} <b>${cnt[k]}</b></span>`).join("")}</span>`;
+}
+function evalTable(g){
+  const acts=g.activities.filter(a=>a.eval===tab);
+  if(!g.students.length)return`<div class="empty"><h2>Aínda non hai alumnado</h2><p>Pega a lista da clase, un nome por liña, e ordenarase soa por apelidos.</p><div class="emptyrow"><button class="btn primary" data-act="addStudents" id="e-stu">Engadir alumnado</button></div></div>`;
+  if(!acts.length)return`<div class="empty"><h2>Sen actividades na ${EV[tab]}</h2><p>Crea a primeira actividade, por exemplo un exame ou un traballo, e aparecerá unha columna para as notas.</p><div class="emptyrow"><button class="btn primary" data-act="newActivity" id="e-act">Crear actividade</button></div></div>`;
+  const blocks=g.categories.map((c,i)=>({c,i,acts:acts.filter(a=>a.cat===c.id)})).filter(b=>b.acts.length);
+  const flat=blocks.flatMap(b=>b.acts);
+  const h1=blocks.map(b=>`<th class="cat c${b.i%6}" colspan="${b.acts.length+1}" data-act="settings" title="Cambiar categorías e pesos">${esc(b.c.name)} · ${fmt(b.c.weight)} %</th>`).join("");
+  const h2=blocks.map(b=>b.acts.map(a=>`<th class="c${b.i%6}"><button class="act" data-act="editActivity" data-id="${esc(a.id)}" id="ah-${esc(a.id)}" title="${esc(a.name)}${a.date?" · "+esc(a.date):""}">${esc(a.name)}${a.max!==10?` <small>/${fmt(a.max)}</small>`:""}${a.weight!==1?` <small>×${fmt(a.weight)}</small>`:""}</button></th>`).join("")+`<th class="cmh c${b.i%6}">Media</th>`).join("");
+  let col=0;const colOf={};flat.forEach(a=>colOf[a.id]=col++);
+  const rows=g.students.map((s,r)=>{
+    const m=evalMean(g,s.id,tab);
+    const cells=blocks.map(b=>b.acts.map(a=>{const v=gradeOf(g,a.id,s.id);return`<td class="g"><input id="n-${esc(s.id)}-${esc(a.id)}" data-s="${esc(s.id)}" data-a="${esc(a.id)}" data-r="${r}" data-c="${colOf[a.id]}" inputmode="decimal" autocomplete="off" aria-label="${esc(s.name)}, ${esc(a.name)}" value="${esc(showGrade(v))}" class="${cellClass(a,v)}"></td>`}).join("")+`<td class="mc" data-cm="${esc(s.id)}|${esc(b.c.id)}"></td>`).join("");
+    return`<tr><th scope="row" class="cn"><button class="who" data-act="student" data-id="${esc(s.id)}" id="st-${esc(s.id)}"><i>${r+1}</i><span>${esc(s.name)}</span></button></th><td class="cm" data-m="${esc(s.id)}"></td>${cells}</tr>`}).join("");
+  const foot=blocks.map(b=>b.acts.map(a=>`<td data-am="${esc(a.id)}"></td>`).join("")+`<td data-cf="${esc(b.c.id)}"></td>`).join("");
+  queueMicrotask(()=>refreshDerived(g));
+  return`<table><thead><tr class="r1"><th class="cn" rowspan="2">Alumnado (${g.students.length})</th><th class="cm" rowspan="2">Media</th>${h1}</tr><tr class="r2">${h2}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="cn">Media da clase</td><td class="cm" data-cmf="1"></td>${foot}</tr></tfoot></table>`;
+}
+function cellClass(a,v){if(v==="NP")return"np fail";if(typeof v==="number"&&v/a.max*10<5)return"fail";return""}
+function setD(el,x){if(!el)return;el.textContent=x==null?"":fmt(x,2);el.classList.toggle("fail",x!=null&&x<5)}
+function refreshDerived(g){
+  if(tab==="final"||!$("#sheet table"))return renderStrip(g);
+  const q=(k,v)=>$(`[data-${k}="${CSS.escape(v)}"]`);
+  for(const s of g.students){setD(q("m",s.id),evalMean(g,s.id,tab));for(const c of g.categories)setD(q("cm",s.id+"|"+c.id),catMean(g,s.id,tab,c.id))}
+  for(const a of g.activities){if(a.eval!==tab)continue;const el=q("am",a.id);if(!el)continue;const l=g.students.map(s=>{const v=gradeOf(g,a.id,s.id);return v==null?null:v==="NP"?0:v});const m=avg(l);el.textContent=m==null?"":fmt(m,2);el.classList.toggle("fail",m!=null&&m/a.max*10<5)}
+  for(const c of g.categories)setD(q("cf",c.id),avg(g.students.map(s=>catMean(g,s.id,tab,c.id))));
+  setD($("[data-cmf]"),avg(g.students.map(s=>evalMean(g,s.id,tab))));
+  renderStrip(g);
+}
+function finalTable(g){
+  if(!g.students.length)return`<div class="empty"><h2>Aínda non hai alumnado</h2><p>Cando engadas alumnado e notas, aquí verás as tres avaliacións e a media final.</p><div class="emptyrow"><button class="btn primary" data-act="addStudents" id="e-stu2">Engadir alumnado</button></div></div>`;
+  const ws=g.evalWeights;const same=ws[0]===ws[1]&&ws[1]===ws[2];
+  const rows=g.students.map((s,r)=>{const fm=finalMean(g,s.id),l=fm==null?null:level(fm);
+    return`<tr><th scope="row" class="cn"><button class="who" data-act="student" data-id="${esc(s.id)}" id="st-${esc(s.id)}"><i>${r+1}</i><span>${esc(s.name)}</span></button></th>${[0,1,2].map(e=>{const m=evalMean(g,s.id,e);return`<td class="v ${m!=null&&m<5?"fail":""}">${m==null?"":fmt(m,2)}</td>`}).join("")}<td class="v big ${fm!=null&&fm<5?"fail":""}">${fm==null?"":fmt(fm,2)}</td><td class="v">${l?`<span class="chip ${l[1]}" title="${l[2]}">${l[1]}</span>`:""}</td></tr>`}).join("");
+  const fc=[0,1,2].map(e=>{const m=avg(g.students.map(s=>evalMean(g,s.id,e)));return`<td class="${m!=null&&m<5?"fail":""}">${m==null?"":fmt(m,2)}</td>`}).join("");
+  const fm=avg(g.students.map(s=>finalMean(g,s.id)));
+  return`<table class="final"><thead><tr><th class="cn">Alumnado (${g.students.length})</th>${[0,1,2].map(e=>`<th class="v">${EVS[e]}${same?"":` <small>×${fmt(ws[e])}</small>`}</th>`).join("")}<th class="v">Media final</th><th class="v">Cualif.</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="cn">Media da clase</td>${fc}<td class="${fm!=null&&fm<5?"fail":""}">${fm==null?"":fmt(fm,2)}</td><td></td></tr></tfoot></table>`;
+}
+
+/* ---------- Celas ---------- */
+const sheetEv=(t,fn)=>document.addEventListener(t,e=>{const i=e.target;if(i&&i.matches&&i.matches("td.g input"))fn(i,e)},t==="focus");
+document.addEventListener("focusin",e=>{const i=e.target;if(i.matches?.("td.g input")){i.dataset.old=i.value;i.select()}});
+sheetEv("change",i=>commit(i));
+function commit(i){
+  const g=G();if(!g)return true;const a=g.activities.find(x=>x.id===i.dataset.a);if(!a)return true;
+  const r=parseGrade(i.value,a.max);
+  if(r.err){toast(r.err);i.value=i.dataset.old||"";i.classList.add("flash");setTimeout(()=>i.classList.remove("flash"),600);return false}
+  setGrade(g,a,i.dataset.s,r.v);i.value=showGrade(r.v);i.className=cellClass(a,r.v);i.dataset.old=i.value;
+  save(g);refreshDerived(g);return true;
+}
+function setGrade(g,a,s,v){if(v==null){if(g.grades[a.id]){delete g.grades[a.id][s];if(!Object.keys(g.grades[a.id]).length)delete g.grades[a.id]}}else(g.grades[a.id]||(g.grades[a.id]={}))[s]=v}
+const cellAt=(r,c)=>$(`td.g input[data-r="${r}"][data-c="${c}"]`);
+document.addEventListener("keydown",e=>{
+  const i=e.target;if(!i.matches?.("td.g input"))return;
+  const r=+i.dataset.r,c=+i.dataset.c;let t=null;
+  const all=i.selectionStart===0&&i.selectionEnd===i.value.length;
+  if(e.key==="Enter"||e.key==="ArrowDown")t=cellAt(r+(e.shiftKey&&e.key==="Enter"?-1:1),c);
+  else if(e.key==="ArrowUp")t=cellAt(r-1,c);
+  else if(e.key==="ArrowLeft"&&(all||i.selectionStart===0))t=cellAt(r,c-1);
+  else if(e.key==="ArrowRight"&&(all||i.selectionEnd===i.value.length))t=cellAt(r,c+1);
+  else if(e.key==="Escape"){i.value=i.dataset.old||"";i.select();return}
+  else return;
+  e.preventDefault();if(t)t.focus();else if(e.key==="Enter")i.blur();
+});
+document.addEventListener("paste",e=>{
+  const i=e.target;if(!i.matches?.("td.g input"))return;
+  const txt=e.clipboardData?.getData("text")||"";if(!/[\n\t]/.test(txt.trim()))return;
+  e.preventDefault();const g=G();let n=0,bad=0;
+  txt.replace(/\r/g,"").replace(/\n$/,"").split("\n").forEach((ln,dr)=>ln.split("\t").forEach((val,dc)=>{
+    const t=cellAt(+i.dataset.r+dr,+i.dataset.c+dc);if(!t)return;
+    const a=g.activities.find(x=>x.id===t.dataset.a),r=parseGrade(val,a.max);
+    if(r.err){bad++;return}setGrade(g,a,t.dataset.s,r.v);t.value=showGrade(r.v);t.className=cellClass(a,r.v);t.dataset.old=t.value;n++}));
+  save(g);refreshDerived(g);toast(bad?`Pegaches ${n} notas. ${bad} non eran válidas e quedaron como estaban.`:`Pegaches ${n} notas.`);
+});
+
+/* ---------- Diálogos ---------- */
+const dlg=$("#dlg");
+function openDlg(title,body){dlg.innerHTML=`<div class="dh"><h2 id="dlg-t">${esc(title)}</h2><button class="x" data-act="closeDlg" id="dlg-x" aria-label="Pechar">×</button></div><div class="db">${body}</div>`;if(!dlg.open){dlg.showModal();try{history.pushState({dlg:1},"")}catch{}}}
+const closeDlg=()=>dlg.open&&dlg.close();
+dlg.addEventListener("close",()=>{if(history.state&&history.state.dlg)history.back()});
+addEventListener("popstate",()=>{if(dlg.open)dlg.close()});
+const DAY=864e5;
+function backupDue(){if(!Object.values(groups).some(g=>g.students.length))return false;const t=+pref.get("backup")||+pref.get("since")||Date.now();return Date.now()-t>14*DAY}
+function canShareFiles(){try{return!!navigator.canShare&&navigator.canShare({files:[new File(["x"],"x.pdf",{type:"application/pdf"})]})}catch{return false}}
+const MIME={csv:"text/csv",json:"application/json",pdf:"application/pdf",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"};
+const localDownloads={async save({filename,data}){const blob=data instanceof Blob?data:new Blob([data],{type:MIME[filename.split(".").pop()]||"application/octet-stream"});const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:"saved"}}};
+const parseNames=txt=>txt.split(/\r?\n/).map(l=>{const t=l.replace(/^\s*\d+[.)\-\s]+/,"").trim();if(!t)return"";const p=t.split("\t").map(x=>x.trim()).filter(Boolean);return p.length>=2?p[0]+", "+p.slice(1).join(" "):t}).filter(Boolean);
+function addNames(g,names){const seen=new Set(g.students.map(s=>s.name.toLocaleLowerCase("gl")));let add=0,skip=0;for(const n of names){const k=n.toLocaleLowerCase("gl");if(seen.has(k)){skip++;continue}seen.add(k);g.students.push({id:uid("s_"),name:n,note:""});add++}sortStudents(g);return{add,skip}}
+
+function dlgNewGroup(){
+  const g=G();
+  openDlg("Novo grupo",`<form id="f-group" class="db" style="padding:0"><label class="field"><span>Nome do grupo</span><input id="ng-name" required maxlength="80" placeholder="3º ESO A · Francés"></label>
+  ${g?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ng-copy" checked> Usar as mesmas categorías e pesos que «${esc(g.name)}»</label>`:`<p class="hint">Empeza con Probas 50 %, Traballos 30 % e Participación 20 %. Podes cambialo despois.</p>`}
+  <label class="field"><span>Lista de alumnado (opcional)</span><textarea id="ng-list" rows="5" placeholder="Un nome por liña: Apelidos, Nome"></textarea></label>
+  <div class="df"><button class="btn primary" id="ng-ok">Crear grupo</button></div></form>`);
+  $("#f-group").onsubmit=e=>{e.preventDefault();const name=$("#ng-name").value.trim();if(!name)return;
+    const cp=$("#ng-copy")?.checked&&g;
+    const n=normalize({id:uid("g_"),name,categories:cp?g.categories.map(c=>({...c,id:uid("c_")})):DEFAULT_CATS(),evalWeights:cp?[...g.evalWeights]:[1,1,1]});
+    addNames(n,parseNames($("#ng-list").value));groups[n.id]=n;cur=n.id;tab=0;pref.set("cur",n.id);save(n);closeDlg();render()};
+}
+function dlgStudents(){
+  openDlg("Engadir alumnado",`<form id="f-st" class="db" style="padding:0"><label class="field"><span>Un nome por liña</span><textarea id="as-list" rows="9" placeholder="Apelidos, Nome&#10;Apelidos, Nome"></textarea></label><p class="hint">Podes pegar as dúas columnas dunha folla de Excel. A lista ordénase soa e os nomes repetidos non se engaden.</p><div class="df"><button class="btn primary" id="as-ok">Engadir</button></div></form>`);
+  $("#f-st").onsubmit=e=>{e.preventDefault();const g=G();const r=addNames(g,parseNames($("#as-list").value));if(!r.add&&!r.skip)return;save(g);closeDlg();render();toast(r.skip?`Engadiches ${r.add}. ${r.skip} xa estaban na lista.`:`Engadiches ${r.add} ${r.add===1?"nome":"nomes"}.`)};
+}
+function dlgActivity(id){
+  const g=G(),a=id?g.activities.find(x=>x.id===id):null;
+  const ev=a?a.eval:(tab==="final"?0:tab);
+  const lastCat=a?a.cat:pref.get("cat-"+g.id);
+  openDlg(a?"Editar actividade":"Nova actividade",`<form id="f-act" class="db" style="padding:0">
+  <label class="field"><span>Nome</span><input id="ad-name" required maxlength="60" value="${esc(a?.name||"")}" placeholder="Exame unidade 2"></label>
+  <div class="grid2"><label class="field"><span>Categoría</span><select id="ad-cat">${g.categories.map(c=>`<option value="${esc(c.id)}" ${c.id===lastCat?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>
+  <label class="field"><span>Avaliación</span><select id="ad-ev">${EV.map((t,e)=>`<option value="${e}" ${e===ev?"selected":""}>${t}</option>`).join("")}</select></label></div>
+  <div class="grid2"><label class="field"><span>Nota máxima</span><input id="ad-max" inputmode="decimal" value="${fmt(a?.max??10)}"></label>
+  <label class="field"><span>Peso dentro da categoría</span><input id="ad-w" inputmode="decimal" value="${fmt(a?.weight??1)}"></label>
+  <label class="field"><span>Data (opcional)</span><input id="ad-date" type="date" value="${esc(a?.date||"")}"></label></div>
+  <p class="hint">Peso 2 significa que esta actividade conta o dobre que unha de peso 1 da mesma categoría. As notas sobre outra escala pásanse a base 10 ao facer a media.</p>
+  <p class="err" id="ad-err" hidden></p>
+  <div class="df"><button class="btn primary" id="ad-ok">${a?"Gardar":"Crear actividade"}</button><span class="spacer"></span>${a?`<button type="button" class="btn danger" id="ad-del">Eliminar actividade</button>`:""}</div></form>`);
+  if(a)$("#ad-del").onclick=()=>{const before=clone(g);g.activities=g.activities.filter(x=>x.id!==a.id);delete g.grades[a.id];save(g);closeDlg();render();toast(`Eliminaches «${a.name}».`,()=>replaceGroup(before))};
+  $("#f-act").onsubmit=e=>{e.preventDefault();const err=$("#ad-err");const toN=s=>parseFloat(String(s).replace(",","."));
+    const name=$("#ad-name").value.trim(),max=toN($("#ad-max").value),w=toN($("#ad-w").value);
+    const fail=m=>{err.textContent=m;err.hidden=false};
+    if(!name)return fail("Escribe un nome.");if(!(max>0))return fail("A nota máxima ten que ser maior que 0.");if(!(w>0))return fail("O peso ten que ser maior que 0.");
+    if(a){const top=Math.max(0,...Object.values(g.grades[a.id]||{}).filter(v=>typeof v==="number"));if(top>max)return fail(`Hai unha nota de ${fmt(top)}. A nota máxima non pode ser menor.`)}
+    const data={name,cat:$("#ad-cat").value,eval:+$("#ad-ev").value,max,weight:w,date:$("#ad-date").value};
+    if(a)Object.assign(a,data);else g.activities.push({id:uid("a_"),...data});
+    pref.set("cat-"+g.id,data.cat);tab=data.eval;save(g);closeDlg();render()};
+}
+function dlgSettings(){
+  const g=G();let cats=clone(g.categories);
+  const used=c=>g.activities.filter(a=>a.cat===c.id).length;
+  const read=()=>{cats.forEach(c=>{const n=$(`#sc-n-${c.id}`),w=$(`#sc-w-${c.id}`);if(n)c.name=n.value;if(w)c.weight=parseFloat(w.value.replace(",","."))||0})};
+  const sum=()=>round2(cats.reduce((a,c)=>a+(+c.weight||0),0));
+  const drawRows=()=>{$("#sc-rows").innerHTML=cats.map((c,i)=>`<div class="row"><span class="swatch c${i%6}"></span><input id="sc-n-${c.id}" aria-label="Nome da categoría" value="${esc(c.name)}" maxlength="40"><input id="sc-w-${c.id}" aria-label="Porcentaxe" inputmode="decimal" value="${fmt(c.weight)}"><button type="button" data-rm="${c.id}" ${used(c)||cats.length<2?"disabled":""} title="${used(c)?`Ten ${used(c)} actividades. Móveas a outra categoría para poder eliminala.`:"Eliminar"}" aria-label="Eliminar categoría">×</button></div>`).join("");drawSum()};
+  const drawSum=()=>{const s=sum();$("#sc-sum").textContent=s===100?"Suma 100 %":`Suma ${fmt(s)} %. As medias reparten o peso en proporción, pero convén que sume 100.`;$("#sc-sum").className=s===100?"hint":"err"};
+  openDlg(`Categorías e pesos`,`<form id="f-set" class="db" style="padding:0">
+  <label class="field"><span>Nome do grupo</span><input id="sg-name" maxlength="80" required value="${esc(g.name)}"></label>
+  <div class="sect"><span class="lbl">Categorías (%)</span><div id="sc-rows" style="display:grid;gap:8px"></div><p id="sc-sum" class="hint"></p><div><button type="button" class="btn" id="sc-add">+ Categoría</button></div></div>
+  <div class="sect"><span class="lbl">Peso de cada avaliación na nota final</span><div class="grid2">${[0,1,2].map(e=>`<label class="field"><span>${EV[e]}</span><input id="sg-ev${e}" inputmode="decimal" value="${fmt(g.evalWeights[e])}"></label>`).join("")}</div><p class="hint">1, 1, 1 é a media simple. 1, 1, 2 fai que a 3ª conte o dobre.</p></div>
+  <div class="df"><button class="btn primary" id="sg-ok">Gardar</button><span class="spacer"></span><button type="button" class="btn danger" id="sg-del">Eliminar grupo</button></div></form>`);
+  drawRows();
+  $("#sc-rows").addEventListener("input",()=>{read();drawSum()});
+  $("#sc-rows").addEventListener("click",e=>{const id=e.target.dataset?.rm;if(!id)return;read();cats=cats.filter(c=>c.id!==id);drawRows()});
+  $("#sc-add").onclick=()=>{read();const c={id:uid("c_"),name:"Nova categoría",weight:0};cats.push(c);drawRows();$(`#sc-n-${c.id}`).select()};
+  $("#sg-del").onclick=()=>{openDlg(`Eliminar «${g.name}»?`,`<p style="margin:0">Borraranse ${g.students.length} alumnos e alumnas e ${g.activities.length} actividades con todas as súas notas.</p><div class="df"><button class="btn danger" id="dg-yes">Eliminar grupo</button><button class="btn" data-act="closeDlg" id="dg-no">Cancelar</button></div>`);$("#dg-yes").onclick=()=>{closeDlg();removeGroup(g.id)}};
+  $("#f-set").onsubmit=e=>{e.preventDefault();read();const nm=$("#sg-name").value.trim();if(nm)g.name=nm;
+    g.categories=cats.map(c=>({...c,name:c.name.trim()||"Categoría"}));
+    g.evalWeights=[0,1,2].map(i=>{const v=parseFloat($(`#sg-ev${i}`).value.replace(",","."));return v>=0?v:1});
+    save(g);closeDlg();render()};
+}
+function dlgStudent(id){
+  const g=G(),s=g.students.find(x=>x.id===id);if(!s)return;
+  const sec=[0,1,2].map(e=>{const has=g.activities.some(a=>a.eval===e);if(!has)return"";const m=evalMean(g,s.id,e);
+    const cs=g.categories.map(c=>{const al=g.activities.filter(a=>a.eval===e&&a.cat===c.id);if(!al.length)return"";const cm=catMean(g,s.id,e,c.id);
+      return`<div class="bdc"><span>${esc(c.name)} (${fmt(c.weight)} %)</span><span class="num ${cm!=null&&cm<5?"fail":""}">${cm==null?"sen notas":fmt(cm,2)}</span></div><p class="bda">${al.map(a=>{const v=gradeOf(g,a.id,s.id);return`${esc(a.name)}: ${v==null?"–":showGrade(v)}${a.max!==10&&v!=null&&v!=="NP"?"/"+fmt(a.max):""}`}).join(" · ")}</p>`}).join("");
+    return`<div class="sect bd"><div class="bdh"><span>${EV[e]}</span><span class="num ${m!=null&&m<5?"fail":""}">${m==null?"–":fmt(m,2)}</span></div>${cs}</div>`}).join("");
+  const fm=finalMean(g,s.id),l=fm==null?null:level(fm);
+  openDlg(s.name,`<form id="f-s" class="db" style="padding:0"><label class="field"><span>Nome</span><input id="fs-name" required maxlength="80" value="${esc(s.name)}"></label>
+  <label class="field"><span>Notas do profesorado</span><textarea id="fs-note" rows="2" placeholder="Observacións sobre o seu traballo">${esc(s.note)}</textarea></label>
+  ${sec||`<p class="hint">Aínda non hai actividades neste grupo.</p>`}
+  <div class="sect bd"><div class="bdh"><span>Media final</span><span class="num ${fm!=null&&fm<5?"fail":""}">${fm==null?"–":fmt(fm,2)}${l?` <span class="chip ${l[1]}">${l[1]}</span>`:""}</span></div></div>
+  <div class="df"><button class="btn primary" id="fs-ok">Gardar</button><span class="spacer"></span><button type="button" class="btn danger" id="fs-del">Eliminar da lista</button></div></form>`);
+  $("#fs-del").onclick=()=>{const before=clone(g);g.students=g.students.filter(x=>x.id!==s.id);for(const k in g.grades){delete g.grades[k][s.id];if(!Object.keys(g.grades[k]).length)delete g.grades[k]}save(g);closeDlg();render();toast(`Eliminaches a ${s.name}.`,()=>replaceGroup(before))};
+  $("#f-s").onsubmit=e=>{e.preventDefault();const n=$("#fs-name").value.trim();if(n)s.name=n;s.note=$("#fs-note").value;sortStudents(g);save(g);closeDlg();render()};
+}
+
+/* ---------- Exportar ---------- */
+function tableRows(g){
+  if(tab==="final")return[["Alumnado",...EVS,"Media final","Cualificación"],...g.students.map(s=>{const f=finalMean(g,s.id);return[s.name,...[0,1,2].map(e=>fmt(evalMean(g,s.id,e),2)),fmt(f,2),f==null?"":level(f)[2]]})];
+  const acts=g.categories.flatMap(c=>g.activities.filter(a=>a.eval===tab&&a.cat===c.id));
+  return[["Alumnado",...acts.map(a=>a.name),...g.categories.map(c=>"Media "+c.name),"Media"],...g.students.map(s=>[s.name,...acts.map(a=>showGrade(gradeOf(g,a.id,s.id))),...g.categories.map(c=>fmt(catMean(g,s.id,tab,c.id),2)),fmt(evalMean(g,s.id,tab),2)])];
+}
+const slug=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"grupo";
+async function saveFile(filename,data,okMsg){
+  if(!dl)return toast("Esta vista non permite descargar ficheiros. Usa «Copiar para Excel».");
+  try{await dl.save({filename,data});toast(okMsg);return true}catch(e){if(e?.code==="declined")return;if(e?.code==="extension_not_enabled")return toast("Este formato non está dispoñible aquí. Proba con outro.");toast("Non se puido gardar o ficheiro. Téntao outra vez.")}
+}
+/* Exportación co mesmo aspecto: un modelo común para Excel e PDF, sempre coas cores do tema claro. */
+const LIBS={excel:["lib/exceljs.min.js","ExcelJS"],pdf:["lib/jspdf.umd.min.js","jspdf"]};
+const libLoads={};
+function loadLib(k){const[url,name]=LIBS[k];if(window[name])return Promise.resolve();return libLoads[k]||(libLoads[k]=new Promise((ok,no)=>{const s=document.createElement("script");s.src=url;s.onload=()=>ok();s.onerror=()=>{delete libLoads[k];no(new Error("load"))};document.head.append(s)}))}
+const PAL={ink:"14213D",muted:"55657F",line:"CBD8EA",strong:"8EA6C9",pen:"C21F1B",penSoft:"FDECEB",soft:"EEF3FB",paper:"FFFFFF",cats:["DBE7FB","FBE6CF","D8F0E0","EDDFFA","FBE0E6","D9F0F3"]};
+function statsText(g,fn){const ms=g.students.map(s=>fn(s.id)),vals=ms.filter(x=>x!=null),cm=avg(ms);const cnt=Object.fromEntries(LEVELS.map(l=>[l[1],0]));vals.forEach(x=>cnt[level(x)[1]]++);
+  return`Media da clase ${cm==null?"–":fmt(cm,2)}  ·  Aprobados ${vals.filter(x=>x>=5).length} de ${vals.length}  ·  `+["IN","SU","BE","NT","SB"].map(k=>`${k} ${cnt[k]}`).join("  ")}
+const meanCell=x=>({v:x,mean:true,fail:x!=null&&x<5});
+function reportSections(g){
+  const out=[];
+  for(const e of [0,1,2]){
+    const acts=g.activities.filter(a=>a.eval===e);if(!acts.length)continue;
+    const blocks=g.categories.map((c,i)=>({c,i,acts:acts.filter(a=>a.cat===c.id)})).filter(b=>b.acts.length);
+    const bands=blocks.map(b=>({label:`${b.c.name} · ${fmt(b.c.weight)} %`,span:b.acts.length+1,color:PAL.cats[b.i%6]}));
+    const cols=blocks.flatMap(b=>[...b.acts.map(a=>({label:a.name+(a.max!==10?` /${fmt(a.max)}`:"")+(a.weight!==1?` ×${fmt(a.weight)}`:""),color:PAL.cats[b.i%6],rot:true})),{label:"Media",color:PAL.cats[b.i%6],isMean:true}]);
+    const rows=g.students.map((s,r)=>({n:r+1,name:s.name,mean:meanCell(evalMean(g,s.id,e)),cells:blocks.flatMap(b=>[...b.acts.map(a=>{const v=gradeOf(g,a.id,s.id);return{v:v??null,np:v==="NP",fail:typeof v==="number"&&v/a.max*10<5}}),meanCell(catMean(g,s.id,e,b.c.id))])}));
+    const foot={mean:meanCell(avg(g.students.map(s=>evalMean(g,s.id,e)))),cells:blocks.flatMap(b=>[...b.acts.map(a=>{const m=avg(g.students.map(s=>{const v=gradeOf(g,a.id,s.id);return v==null?null:v==="NP"?0:v}));return{v:m,mean:true,fail:m!=null&&m/a.max*10<5}}),meanCell(avg(g.students.map(s=>catMean(g,s.id,e,b.c.id))))])};
+    out.push({title:EV[e],stats:statsText(g,id=>evalMean(g,id,e)),bands,cols,rows,foot,hasMean:true});
+  }
+  const fcols=[...EVS.map(t=>({label:t})),{label:"Media final",isMean:true},{label:"Cualif."}];
+  out.push({title:"Resumo final",stats:statsText(g,id=>finalMean(g,id)),bands:null,cols:fcols,hasMean:false,wide:true,
+    rows:g.students.map((s,r)=>{const f=finalMean(g,s.id),l=f==null?null:level(f);return{n:r+1,name:s.name,cells:[...[0,1,2].map(e=>meanCell(evalMean(g,s.id,e))),{...meanCell(f),strong:true},{v:l?l[1]:null,chip:true,fail:l?.[1]==="IN"}]}}),
+    foot:{cells:[...[0,1,2].map(e=>meanCell(avg(g.students.map(s=>evalMean(g,s.id,e))))),meanCell(avg(g.students.map(s=>finalMean(g,s.id)))),{v:null}]}});
+  return out;
+}
+const cellText=c=>c.v==null?"":typeof c.v==="string"?c.v:fmt(c.v,c.mean?2:undefined);
+async function buildXlsx(g){
+  await loadLib("excel");
+  const wb=new window.ExcelJS.Workbook();wb.creator="Caderno de aula";
+  const argb=h=>({argb:"FF"+h});const thin=h=>({style:"thin",color:argb(h)});
+  const box={top:thin(PAL.line),left:thin(PAL.line),bottom:thin(PAL.line),right:thin(PAL.line)};
+  const fill=h=>({type:"pattern",pattern:"solid",fgColor:argb(h)});
+  for(const sec of reportSections(g)){
+    const head=sec.bands?2:1,top=3,first=top+head,lead=sec.hasMean?3:2;
+    const ws=wb.addWorksheet(sec.title,{views:[{state:"frozen",xSplit:lead,ySplit:first-1,showGridLines:false}],pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.4,right:.4,top:.4,bottom:.4,header:.2,footer:.2}}});
+    ws.getColumn(1).width=4;ws.getColumn(2).width=34;if(sec.hasMean)ws.getColumn(3).width=8.5;
+    sec.cols.forEach((c,i)=>ws.getColumn(lead+1+i).width=sec.wide?13:(c.isMean?8:6.5));
+    const last=lead+sec.cols.length;
+    ws.mergeCells(1,1,1,last);ws.mergeCells(2,1,2,last);
+    Object.assign(ws.getCell(1,1),{value:`${g.name} · ${sec.title}`,font:{name:"Calibri",size:15,bold:true,color:argb(PAL.ink)}});
+    Object.assign(ws.getCell(2,1),{value:sec.stats,font:{name:"Calibri",size:10,color:argb(PAL.muted)}});ws.getRow(1).height=24;
+    const hdr=(cell,value,color,extra={})=>Object.assign(cell,{value,font:{name:"Calibri",size:10,bold:true,color:argb(PAL.ink),...extra.font},alignment:{horizontal:"center",vertical:"bottom",wrapText:true,...extra.alignment},border:box,...(color?{fill:fill(color)}:{})});
+    if(sec.bands){
+      ws.mergeCells(top,1,top+1,2);ws.mergeCells(top,3,top+1,3);
+      hdr(ws.getCell(top,1),`Alumnado (${g.students.length})`,PAL.paper,{alignment:{horizontal:"left"}});hdr(ws.getCell(top,3),"Media",PAL.paper);
+      let col=lead+1;for(const b of sec.bands){if(b.span>1)ws.mergeCells(top,col,top,col+b.span-1);hdr(ws.getCell(top,col),b.label,b.color,{alignment:{horizontal:"left",vertical:"middle",wrapText:true}});col+=b.span}
+      sec.cols.forEach((c,i)=>hdr(ws.getCell(top+1,lead+1+i),c.label,c.color,c.rot?{font:{bold:false},alignment:{textRotation:90,horizontal:"center",vertical:"bottom"}}:{}));
+      ws.getRow(top).height=32;ws.getRow(top+1).height=96;
+    }else{
+      ws.mergeCells(top,1,top,2);hdr(ws.getCell(top,1),`Alumnado (${g.students.length})`,PAL.paper,{alignment:{horizontal:"left",vertical:"middle"}});
+      sec.cols.forEach((c,i)=>hdr(ws.getCell(top,lead+1+i),c.label,PAL.paper,{alignment:{vertical:"middle"}}));ws.getRow(top).height=24;
+    }
+    const put=(cell,c,bold)=>{cell.value=c.v==null?null:c.v;cell.border=box;cell.alignment={horizontal:"center",vertical:"middle"};
+      if(typeof c.v==="number"&&c.mean)cell.numFmt="0.00";
+      const col=c.np?PAL.muted:c.fail?PAL.pen:PAL.ink;cell.font={name:"Consolas",size:10,bold:!!(bold||c.strong||c.chip||(c.mean&&bold)),color:argb(col)};
+      if(c.chip&&c.fail)cell.fill=fill(PAL.penSoft);if(c.strong)cell.fill=fill(PAL.soft)};
+    sec.rows.forEach((r,ri)=>{const y=first+ri;ws.getRow(y).height=19;
+      Object.assign(ws.getCell(y,1),{value:r.n,font:{name:"Consolas",size:8,color:argb(PAL.muted)},alignment:{horizontal:"right",vertical:"middle"},border:box});
+      Object.assign(ws.getCell(y,2),{value:r.name,font:{name:"Calibri",size:11,color:argb(PAL.ink)},alignment:{vertical:"middle"},border:box});
+      if(sec.hasMean)put(ws.getCell(y,3),r.mean,true);
+      r.cells.forEach((c,i)=>put(ws.getCell(y,lead+1+i),c,false));});
+    const fy=first+sec.rows.length;ws.mergeCells(fy,1,fy,2);
+    Object.assign(ws.getCell(fy,1),{value:"Media da clase",font:{name:"Calibri",size:10,bold:true,color:argb(PAL.ink)},alignment:{vertical:"middle"}});
+    if(sec.hasMean)put(ws.getCell(fy,3),sec.foot.mean,true);
+    sec.foot.cells.forEach((c,i)=>put(ws.getCell(fy,lead+1+i),c,true));
+    for(let x=1;x<=last;x++){const cl=ws.getCell(fy,x);cl.fill=fill(PAL.soft);cl.border={top:{style:"medium",color:argb(PAL.strong)},bottom:thin(PAL.line),left:thin(PAL.line),right:thin(PAL.line)}}
+    if(sec.hasMean)for(let y=top;y<=fy;y++){const cl=ws.getCell(y,3);cl.border={...cl.border,right:{style:"medium",color:argb(PAL.strong)}}}
+    Object.assign(ws.getCell(fy+2,1),{value:"Baleiro: non conta. NP: conta como 0. As notas sobre outra escala pásanse a base 10 na media.",font:{name:"Calibri",size:9,color:argb(PAL.muted)}});
+  }
+  return await wb.xlsx.writeBuffer();
+}
+async function buildPdf(g){
+  await loadLib("pdf");
+  const doc=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+  const M=10,PW=297,PH=210,W=PW-2*M,hx=h=>"#"+h;
+  const rect=(x,y,w,h,f)=>{doc.setDrawColor(hx(PAL.line));doc.setLineWidth(.15);if(f){doc.setFillColor(hx(f));doc.rect(x,y,w,h,"FD")}else doc.rect(x,y,w,h,"S")};
+  const txt=(s,x,y,o={})=>{doc.setFont("helvetica",o.bold?"bold":"normal");doc.setFontSize(o.size||9);doc.setTextColor(hx(o.color||PAL.ink));doc.text(String(s),x,y,{baseline:"middle",align:o.align||"left",...(o.angle?{angle:o.angle}:{})})};
+  const fitSize=(s,w,start,bold)=>{doc.setFont("helvetica",bold?"bold":"normal");let z=start;while(z>5.5){doc.setFontSize(z);if(doc.getTextWidth(s)<=w)break;z-=.25}return z};
+  reportSections(g).forEach((sec,si)=>{
+    const n=sec.cols.length,head=sec.bands?36:9,nW=sec.wide?78:(n>18?52:64),mW=sec.hasMean?14:0,tW=W-nW-mW;
+    const cw=sec.wide?Math.min(28,tW/n):Math.min(14,tW/n),rowH=7,top=25;
+    const perPage=Math.max(1,Math.floor((PH-M-7-top-head-rowH)/rowH));
+    const pages=[];for(let i=0;i<sec.rows.length||i===0;i+=perPage)pages.push(sec.rows.slice(i,i+perPage));
+    pages.forEach((list,pi)=>{
+      if(si||pi)doc.addPage();
+      txt(`${g.name} · ${sec.title}`+(pages.length>1?` (${pi+1}/${pages.length})`:""),M,M+3,{bold:true,size:15});
+      txt(sec.stats,M,M+10,{size:9,color:PAL.muted});
+      let y=top;
+      rect(M,y,nW,head,PAL.paper);txt(`Alumnado (${g.students.length})`,M+2,y+head-4,{bold:true});
+      if(sec.hasMean){rect(M+nW,y,mW,head,PAL.paper);txt("Media",M+nW+mW/2,y+head-4,{bold:true,size:8,align:"center"})}
+      const x0=M+nW+mW;
+      if(sec.bands){let x=x0;for(const b of sec.bands){const w=b.span*cw;rect(x,y,w,6,b.color);txt(b.label,x+1.2,y+3,{bold:true,size:fitSize(b.label,w-2.4,8.5,true)});x+=w}
+        sec.cols.forEach((c,i)=>{const cx=x0+i*cw;rect(cx,y+6,cw,head-6,c.color);
+          if(c.rot){const size=fitSize(c.label,head-9,8,false);const[a]=[c.label];txt(a,cx+cw/2+.9,y+head-1.5,{size,angle:90})}
+          else txt(c.label,cx+cw/2,y+head-3,{bold:true,size:fitSize(c.label,cw-.6,6.5,true),align:"center"})})}
+      else sec.cols.forEach((c,i)=>{const cx=x0+i*cw;rect(cx,y,cw,head,PAL.paper);txt(c.label,cx+cw/2,y+head/2,{bold:true,size:9,align:"center"})});
+      y+=head;
+      const num=(c,cx,yy,w,h,bold)=>{const col=c.np?PAL.muted:c.fail?PAL.pen:PAL.ink,t=cellText(c);if(c.chip&&c.fail)rect(cx,yy,w,h,PAL.penSoft);else if(c.strong)rect(cx,yy,w,h,PAL.soft);else rect(cx,yy,w,h,bold===2?PAL.soft:null);if(t)txt(t,cx+w/2,yy+h/2,{size:fitSize(t,w-.8,9,false),color:col,bold:!!(bold||c.strong||c.chip),align:"center"})};
+      for(const r of list){rect(M,y,nW,rowH,null);txt(r.n,M+5,y+rowH/2,{size:6.5,color:PAL.muted,align:"right"});txt(r.name,M+6.5,y+rowH/2,{size:fitSize(r.name,nW-8,9.5,false)});
+        if(sec.hasMean)num(r.mean,M+nW,y,mW,rowH,1);
+        r.cells.forEach((c,i)=>num(c,x0+i*cw,y,cw,rowH,0));y+=rowH}
+      if(pi===pages.length-1){rect(M,y,nW,rowH,PAL.soft);txt("Media da clase",M+2,y+rowH/2,{bold:true,size:8.5});
+        if(sec.hasMean)num(sec.foot.mean,M+nW,y,mW,rowH,2);
+        sec.foot.cells.forEach((c,i)=>num(c,x0+i*cw,y,cw,rowH,2));
+        doc.setDrawColor(hx(PAL.strong));doc.setLineWidth(.5);doc.line(M,y,x0+n*cw,y);y+=rowH}
+      if(sec.hasMean){doc.setDrawColor(hx(PAL.strong));doc.setLineWidth(.5);doc.line(x0,top,x0,y)}
+      txt("Baleiro: non conta. NP: conta como 0. As notas sobre outra escala pásanse a base 10 na media.",M,PH-M+2,{size:7.5,color:PAL.muted});
+    });
+  });
+  return doc.output("arraybuffer");
+}
+async function exportStyled(btn,kind,g){
+  if(!g.students.length)return toast("Aínda non hai alumnado que exportar.");
+  if(!dl)return toast("Esta vista non permite descargar ficheiros. Usa «Copiar para Excel».");
+  const label=btn.textContent;btn.disabled=true;btn.textContent="Preparando…";
+  try{
+    const ext=kind==="xlsx"?"xlsx":"pdf",data=ext==="xlsx"?await buildXlsx(g):await buildPdf(g),name=`${slug(g.name)}-caderno.${ext}`;
+    if(kind==="share"){const f=new File([data],name,{type:"application/pdf"});try{await navigator.share({files:[f],title:g.name})}catch(e){if(e?.name!=="AbortError")toast("Non se puido compartir. Usa «Descargar PDF».")}}
+    else await saveFile(name,data,"Gardado en Descargas.");
+  }catch(e){toast("Non se puido preparar o ficheiro. Revisa a conexión e téntao outra vez.")}
+  btn.disabled=false;btn.textContent=label;
+}
+function dlgExport(){
+  const g=G(),view=tab==="final"?"o resumo final":"a "+(EV[tab]||"");
+  openDlg("Exportar e copias",`${g?`<div class="sect" style="border:0;padding:0"><span class="lbl">${esc(g.name)} completo, co mesmo aspecto</span><p class="hint">Cores, cuadrícula e suspensos en vermello, cunha páxina por avaliación e o resumo final.</p><div class="df"><button class="btn primary" id="x-xlsx">Descargar Excel</button><button class="btn primary" id="x-pdf">Descargar PDF</button>${canShareFiles()?`<button class="btn" id="x-share">Compartir PDF</button>`:""}</div></div>
+  <div class="sect"><span class="lbl">Só datos: ${view}</span><p class="hint">Exporta o que ves agora na pantalla, sen formato.</p><div class="df"><button class="btn" id="x-csv">Descargar CSV</button><button class="btn" id="x-copy">Copiar para Excel</button></div></div>`:""}
+  <div class="sect"><span class="lbl">Copia de seguranza</span><p class="hint">Garda todos os grupos nun ficheiro. Ao restaurala substitúense os grupos que estean nela e os demais quedan como están.</p><div class="df"><button class="btn" id="x-bak">Descargar copia</button><label class="btn" for="x-file">Restaurar copia</label><input type="file" id="x-file" accept=".json,application/json" hidden></div><p class="err" id="x-err" hidden></p></div>`);
+  if(g){
+    $("#x-xlsx").onclick=e=>exportStyled(e.currentTarget,"xlsx",g);
+    $("#x-pdf").onclick=e=>exportStyled(e.currentTarget,"pdf",g);
+    const sh=$("#x-share");if(sh)sh.onclick=e=>exportStyled(e.currentTarget,"share",g);
+    $("#x-csv").onclick=()=>{const q=v=>/[;"\n]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:v;const csv="﻿"+tableRows(g).map(r=>r.map(q).join(";")).join("\r\n");saveFile(`${slug(g.name)}-${tab==="final"?"final":(tab+1)+"-avaliacion"}.csv`,csv,"Ficheiro gardado.")};
+    $("#x-copy").onclick=async()=>{const t=tableRows(g).map(r=>r.join("\t")).join("\n");try{await navigator.clipboard.writeText(t);toast("Táboa copiada. Pégaa en Excel.")}catch{toast("O navegador non deixou copiar. Usa «Descargar CSV».")}};
+  }
+  $("#x-bak").onclick=()=>saveFile(`caderno-de-aula-copia-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:"caderno-de-aula",version:1,groups:Object.values(groups)},null,1),"Copia gardada en Descargas.").then(ok=>{if(ok){pref.set("backup",String(Date.now()));render()}});
+  $("#x-file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const err=$("#x-err");try{const o=JSON.parse(r.result);if(o.app!=="caderno-de-aula"||!Array.isArray(o.groups))throw 0;const l=o.groups.map(x=>normalize(x)).filter(Boolean);l.forEach(n=>{groups[n.id]=n;tomb.delete(n.id);save(n)});if(l[0])cur=l[0].id;closeDlg();render();toast(`Restauraches ${l.length} ${l.length===1?"grupo":"grupos"}.`)}catch{err.textContent="Este ficheiro non é unha copia do Caderno de aula.";err.hidden=false}};r.readAsText(f)};
+}
+
+/* ---------- Accións ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-act]");if(!t)return;const k=t.dataset.act,id=t.dataset.id;
+  if(k==="group"){cur=id;pref.set("cur",id);render()}
+  else if(k==="tab"){tab=t.dataset.v==="final"?"final":+t.dataset.v;pref.set("tab",String(tab));render()}
+  else if(k==="newGroup")dlgNewGroup();
+  else if(k==="addStudents")dlgStudents();
+  else if(k==="newActivity")dlgActivity();
+  else if(k==="editActivity")dlgActivity(id);
+  else if(k==="settings")dlgSettings();
+  else if(k==="student")dlgStudent(id);
+  else if(k==="export")dlgExport();
+  else if(k==="closeDlg")closeDlg();
+});
+let toastT;
+function toast(msg,undo){const el=$("#toast");el.innerHTML=`<span>${esc(msg)}</span>`;if(undo){const b=document.createElement("button");b.textContent="Desfacer";b.id="toast-undo";b.onclick=()=>{el.hidden=true;undo()};el.append(b)}el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,undo?9000:4000)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")[...dirty].forEach(flush)});
+
+/* ---------- Arranque ---------- */
+function pickCur(){const p=cur||pref.get("cur");cur=groups[p]?p:(sortedGroups()[0]?.id||null)}
+function startLocal(){mode="local";dl=dl||localDownloads;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}if(!pref.get("since"))pref.set("since",String(Date.now()));try{const o=JSON.parse(localStorage.getItem("caderno-grupos")||"{}");for(const k in o){const n=normalize(o[k],k);if(n)groups[k]=n}}catch{}pickCur();render()}
+function startCloud(){
+  mode="loading";render();
+  const timer=setTimeout(()=>{netNote="Sen conexión: os datos poden non estar ao día";if(!loaded){mode="cloud";loaded=true;pickCur();netNote="Non se chega ao gardado. Revisa a conexión.";render()}else setStatus()},10000);
+  db.collection("grupos").onSnapshot(snap=>{
+    let changed=false;
+    for(const ch of snap.docChanges()){const id=ch.doc.id;
+      if(ch.type==="removed"){if(tomb.has(id)){tomb.delete(id);continue}if(dirty.has(id)||writing.has(id))continue;if(groups[id]){delete groups[id];changed=true}continue}
+      if(tomb.has(id)||dirty.has(id)||writing.has(id))continue;
+      const n=normalize(ch.doc.data(),id);if(!n)continue;
+      if(groups[id]&&n.updatedAt<=groups[id].updatedAt)continue;
+      groups[id]=n;changed=true}
+    if(!snap.metadata.fromCache){clearTimeout(timer);netNote=""}
+    const first=!loaded&&(!snap.metadata.fromCache||snap.size>0);
+    if(first){loaded=true;mode="cloud";changed=true}
+    if(changed&&loaded){pickCur();if(!dlg.open||first)render();else{renderTabs()}}
+    setStatus();
+  },()=>{clearTimeout(timer);fatalSave="";mode="cloud";loaded=true;netNote="Perdeuse a conexión co gardado";pickCur();render()});
+}
+(async function(){
+  const t=pref.get("tab");tab=t==="final"?"final":[0,1,2].includes(+t)&&t!==null?+t:0;
+  const use=window.claude?.use;
+  if(!use)return startLocal();
+  try{[db,dl]=await Promise.all([window.claude.use("db"),window.claude.use("downloads")])}catch{}
+  if(!db)return startLocal();
+  let user=null;try{user=await window.claude.use("user")}catch{}
+  if(user&&!(await user.isOwner())){mode="private";return render()}
+  startCloud();
+})();
+</script>
+
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body></html>
